@@ -13,6 +13,7 @@ The folders are named after what the data is for:
 | [text](#text) | Short texts for the string encoders (encoders.New with dictionary, split dictionary or n-grams). |
 | [loading](#loading) | Edge cases for the loaders: delimiters, ignored columns, missing values and sparse LIBSVM files. |
 | [benchmark](#benchmark) | Larger files for performance measurements. |
+| [auto](#auto) | Raw records for auto.Fit and gopher-learn auto: each data set is won by a different model or hides dates, prices, levels, tags or lists of numbers in text. Load them with model.LoadRecords. |
 
 ## Check and read the data in Go
 
@@ -297,7 +298,8 @@ data := learn.NewSet(nn.Classification)
 err := data.LoadCSV("loading/semicolon.csv",
 	learn.WithComma(';'), learn.WithTarget("Art"), learn.WithIgnore("id"))
 err = learn.NewSet(nn.Classification).LoadSVM("loading/sparse.svm")
-// loading/missing-values.csv fails on purpose: "missing value" names the column
+// loading/missing-values.csv fails on purpose: "missing value" names the column;
+// model.Train with Config.Impute or auto.Fit fill the gaps
 ```
 
 ### loading/semicolon.csv
@@ -308,7 +310,7 @@ Columns: `id`, `Länge (cm)`, `Breite (cm)`, `Höhe (cm)`, `Art`. Target: `Art`.
 
 ### loading/missing-values.csv
 
-Like blobs but with 2 % empty fields. learn.Set.ReadCSV rejects it with a "missing value" error that names the column; it is the test case for a future imputation feature.
+Like blobs but with 2 % empty fields. learn.Set.ReadCSV rejects it with a "missing value" error that names the column; model.Config.Impute and auto.Fit fill the gaps with the median and add an indicator.
 
 Columns: `x1`, `x2`, `x3`, `x4`, `label`. Target: `label`.
 
@@ -336,3 +338,45 @@ err := data.LoadCSV("benchmark/large.csv", learn.WithTarget("label"))
 A larger binary classification set for performance measurements: 20 standard normal features, the label is drawn from a logistic model on x1–x8 (x9–x20 are noise).
 
 Columns: `x1`, `x2`, `x3`, `x4`, `x5`, `x6`, `x7`, `x8`, `x9`, `x10`, `x11`, `x12`, `x13`, `x14`, `x15`, `x16`, `x17`, `x18`, `x19`, `x20`, `label`. Target: `label`.
+
+## auto
+
+Raw records for auto.Fit and gopher-learn auto: each data set is won by a different model or hides dates, prices, levels, tags or lists of numbers in text. Load them with model.LoadRecords.
+
+| File | Task | Rows | Kind |
+| --- | --- | --- | --- |
+| [auto/linear.csv](auto/linear.csv) | regression | 3000 | benchmark |
+| [auto/loans.csv](auto/loans.csv) | classification | 3000 | benchmark |
+| [auto/reviews.csv](auto/reviews.csv) | classification | 5000 | benchmark |
+| [auto/orders.csv](auto/orders.csv) | classification | 5000 | benchmark |
+| [auto/tickets.csv](auto/tickets.csv) | classification | 5000 | benchmark |
+
+### auto/linear.csv
+
+y = 3a - 2b + 0.5c + 4 plus a little noise: linear regression fits it best, and auto.Fit chooses it.
+
+Columns: `a`, `b`, `c`, `y`. Target: `y`.
+
+### auto/loans.csv
+
+Loan decisions (approve, reject) from axis-aligned rules on age, income, city and job, with 3 % of the labels flipped: small trees fit them best.
+
+Columns: `age`, `income`, `city`, `job`, `decision`. Target: `decision`. Columns hold text.
+
+### auto/reviews.csv
+
+Customer reviews: a text of 8 to 25 made-up words, one to three of them positive or negative, plus price and delivery days. Only an encoding of whole words separates satisfied from unsatisfied, so auto.Fit should pick a word encoding for text.
+
+Columns: `text`, `price`, `days`, `label`. Target: `label`. Columns hold text.
+
+### auto/orders.csv
+
+Orders of an online shop whose columns hide numbers, dates and flags in text: order number (an ID), running number, a constant shop, order time (14.03.2026 08:30), packing time (35 min), price (€ 12,50), discount (12 %), express (ja/nein) and weight (2,5 kg, sometimes n/a). An order is late on weekends, at night, or when it is heavy and not express. auto.Fit reads the formats and leaves out order, nr and shop.
+
+Columns: `order`, `nr`, `shop`, `ordered`, `packing`, `price`, `discount`, `express`, `weight`, `late`. Target: `late`. Columns hold text.
+
+### auto/tickets.csv
+
+Support tickets with levels, tags and an embedding in text: priority (low to critical), customer size (S to XL), experience (beginner to expert), a tier in an order only the caller knows (bronze, silver, gold; pass it as Config.Levels), tags (billing; login; …) and 8 numbers in brackets (sometimes NA). The status (escalated, resolved) follows a score of priority, tier, tags, experience and the embedding.
+
+Columns: `priority`, `size`, `experience`, `tier`, `tags`, `embedding`, `status`. Target: `status`. Columns hold text.
