@@ -432,7 +432,7 @@ Rare events (about 2 % positives): accuracy is misleading, use precision, recall
 
 ### anomaly/transactions.csv
 
-Card transactions with 2 % anomalies. Normal transactions have a log-normal amount around 20, a time between 08:00 and 22:00, a distance of about 5 km and 1 to 5 items; anomalies have larger amounts, a time between 00:00 and 05:00, about 40 km distance and 5 to 19 items. Always predicting "normal" gives 98 % accuracy; use precision, recall or AUC.
+Card transactions with 2 % anomalies. Normal transactions have a log-normal amount around 20, a time between 08:00 and 22:00, a distance of about 5 km and 1 to 5 items. Anomalies are shifted but overlap with normal ones: a larger amount, a time between 00:00 and 05:00 in half of the cases, about 15 km distance and 3 to 9 items. Always predicting "normal" gives 98 % accuracy; use precision, recall or AUC.
 
 Columns: `amount`, `hour`, `distance_km`, `items`, `anomaly`. Target: `anomaly`.
 
