@@ -14,6 +14,12 @@ The folders are named after what the data is for:
 | [loading](#loading) | Edge cases for the loaders: delimiters, ignored columns, missing values and sparse LIBSVM files. |
 | [benchmark](#benchmark) | Larger files for performance measurements. |
 | [auto](#auto) | Raw records for auto.Fit and gopher-learn auto: each data set is won by a different model or hides dates, prices, levels, tags or lists of numbers in text. Load them with model.LoadRecords. |
+| [cluster](#cluster) | Unsupervised clustering: the cluster column is the ground truth for evaluating a clustering, not a training target. |
+| [pca](#pca) | Dimensionality reduction: the features come from three latent factors. Fit PCA and check how many components explain the variance. |
+| [anomaly](#anomaly) | Rare events (about 2 % positives): accuracy is misleading, use precision, recall or AUC. |
+| [tune](#tune) | Hyperparameter tuning: the smallest tree depth that reaches the best accuracy is known. |
+| [explain](#explain) | Feature attribution: the target depends on known features only; a correlated proxy has no effect of its own. |
+| [forecast](#forecast) | Forecasting: time series in time order with lag features. Replay them in order, never shuffle. |
 
 ## Check and read the data in Go
 
@@ -107,6 +113,7 @@ Batch regression with targets in [0, 1]: train with engine.New, standardize the 
 | [regression/run-to-failure.csv](regression/run-to-failure.csv) | regression | 20000 | sensor |
 | [regression/air-quality-calibration.csv](regression/air-quality-calibration.csv) | regression | 8760 | sensor |
 | [regression/smart-meter.csv](regression/smart-meter.csv) | regression | 17520 | sensor |
+| [regression/missing-values.csv](regression/missing-values.csv) | regression | 10000 | benchmark |
 
 With gopher-learn:
 
@@ -148,6 +155,12 @@ Columns: `timestamp`, `hour`, `month`, `raw_pm25`, `temperature_c`, `humidity_pc
 Hourly electricity consumption of a household with an electric heat pump, as read from a smart meter, for two years. Consumption has a base load, morning and evening peaks, more use on weekends, extra heating below 15 °C, random appliance runs and holidays away. Inputs are the calendar, the outdoor temperature and the consumption 24 and 168 hours earlier (forecasting the next hour). In about 1 % of the hours a fault or tampering multiplies or zeroes the reading; these are flagged in anomaly (1) for anomaly detection. The target load_kw is the consumption in kW divided by 8 and clipped to [0, 1]. Ignore timestamp and anomaly when forecasting.
 
 Columns: `timestamp`, `hour`, `weekday`, `month`, `temperature_c`, `load_lag_24h_kw`, `load_lag_168h_kw`, `anomaly`, `load_kw`. Target: `load_kw`. Ignore: `timestamp`, `anomaly`.
+
+### regression/missing-values.csv
+
+Regression with 5 % empty feature fields (none in the target). y = 0.3 x1 + 0.5 x2^2 + 0.2 x3 + 0.05 x4 x5 + N(0, 0.02), clipped to [0, 1]. learn.Set.ReadCSV rejects the file with a "missing value" error that names the column; model.Config.Impute and auto.Fit fill the gaps.
+
+Columns: `x1`, `x2`, `x3`, `x4`, `x5`, `y`. Target: `y`.
 
 ## online
 
@@ -380,3 +393,87 @@ Columns: `order`, `nr`, `shop`, `ordered`, `packing`, `price`, `discount`, `expr
 Support tickets with levels, tags and an embedding in text: priority (low to critical), customer size (S to XL), experience (beginner to expert), a tier in an order only the caller knows (bronze, silver, gold; pass it as Config.Levels), tags (billing; login; …) and 8 numbers in brackets (sometimes NA). The status (escalated, resolved) follows a score of priority, tier, tags, experience and the embedding.
 
 Columns: `priority`, `size`, `experience`, `tier`, `tags`, `embedding`, `status`. Target: `status`. Columns hold text.
+
+## cluster
+
+Unsupervised clustering: the cluster column is the ground truth for evaluating a clustering, not a training target.
+
+| File | Task | Rows | Kind |
+| --- | --- | --- | --- |
+| [cluster/known-clusters.csv](cluster/known-clusters.csv) | classification | 10000 | benchmark |
+
+### cluster/known-clusters.csv
+
+Five Gaussian clusters of unequal size (40, 25, 15, 12 and 8 %) and unequal spread in 4 dimensions. The cluster column is the ground truth for evaluating a clustering (e.g. adjusted Rand index), not a training target.
+
+Columns: `x1`, `x2`, `x3`, `x4`, `cluster`. Target: `cluster`.
+
+## pca
+
+Dimensionality reduction: the features come from three latent factors. Fit PCA and check how many components explain the variance.
+
+| File | Task | Rows | Kind |
+| --- | --- | --- | --- |
+| [pca/latent-factors.csv](pca/latent-factors.csv) | regression | 10000 | benchmark |
+
+### pca/latent-factors.csv
+
+20 features generated from three latent factors with standard deviations 3, 2 and 1 through a fixed loading matrix, plus noise (standard deviation 0.3). The first three principal components carry almost all of the variance; the remaining ones are noise. The target y = sigmoid(0.8 z1 / 3 - 0.6 z2 / 2 + 0.3 z3) depends only on the factors, so a model on the components should match one on the raw features.
+
+Columns: `x1`, `x2`, `x3`, `x4`, `x5`, `x6`, `x7`, `x8`, `x9`, `x10`, `x11`, `x12`, `x13`, `x14`, `x15`, `x16`, `x17`, `x18`, `x19`, `x20`, `y`. Target: `y`.
+
+## anomaly
+
+Rare events (about 2 % positives): accuracy is misleading, use precision, recall or AUC.
+
+| File | Task | Rows | Kind |
+| --- | --- | --- | --- |
+| [anomaly/transactions.csv](anomaly/transactions.csv) | classification | 20000 | benchmark |
+
+### anomaly/transactions.csv
+
+Card transactions with 2 % anomalies. Normal transactions have a log-normal amount around 20, a time between 08:00 and 22:00, a distance of about 5 km and 1 to 5 items. Anomalies are shifted but overlap with normal ones: a larger amount, a time between 00:00 and 05:00 in half of the cases, about 15 km distance and 3 to 9 items. Always predicting "normal" gives 98 % accuracy; use precision, recall or AUC.
+
+Columns: `amount`, `hour`, `distance_km`, `items`, `anomaly`. Target: `anomaly`.
+
+## tune
+
+Hyperparameter tuning: the smallest tree depth that reaches the best accuracy is known.
+
+| File | Task | Rows | Kind |
+| --- | --- | --- | --- |
+| [tune/interactions.csv](tune/interactions.csv) | classification | 10000 | benchmark |
+
+### tune/interactions.csv
+
+Binary label = parity (XOR) of three thresholds: x1 > 0.5, x2 > 0.5 and x3 > 0.5. The other five features are noise. 10 % of the labels are flipped, so the best achievable accuracy is 90 %. Depth 1 and depth 2 trees stay near 50 %; depth 3 is the smallest depth that reaches the ceiling.
+
+Columns: `x1`, `x2`, `x3`, `x4`, `x5`, `x6`, `x7`, `x8`, `label`. Target: `label`.
+
+## explain
+
+Feature attribution: the target depends on known features only; a correlated proxy has no effect of its own.
+
+| File | Task | Rows | Kind |
+| --- | --- | --- | --- |
+| [explain/proxy-feature.csv](explain/proxy-feature.csv) | regression | 10000 | benchmark |
+
+### explain/proxy-feature.csv
+
+Regression where x2 is a near copy of x1 (correlation about 0.98) and has no effect of its own. The target y = 0.6 x1 + 0.3 x3 + N(0, 0.02), clipped to [0, 1]; x4–x6 are noise. A good explanation puts the weight on x1 and x3. A model may use x2 instead of x1, so both look important: the explanation should not blame x2.
+
+Columns: `x1`, `x2`, `x3`, `x4`, `x5`, `x6`, `y`. Target: `y`.
+
+## forecast
+
+Forecasting: time series in time order with lag features. Replay them in order, never shuffle.
+
+| File | Task | Rows | Kind |
+| --- | --- | --- | --- |
+| [forecast/hourly-demand.csv](forecast/hourly-demand.csv) | regression | 20000 | benchmark |
+
+### forecast/hourly-demand.csv
+
+Hourly demand in raw units: a linear trend (0.02 per hour), a daily cycle (amplitude 30), a weekend dip of 15 and noise N(0, 3). Rows are in time order (read them in order); the lag_24h and lag_168h columns hold the demand one day and one week earlier. Before the first week the lags are the noise-free demand. A model that knows the hour, the weekday and t should reach an error close to the noise level, 3.
+
+Columns: `t`, `hour`, `weekday`, `lag_24h`, `lag_168h`, `demand`. Target: `demand`. Read in order.
