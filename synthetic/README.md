@@ -13,7 +13,7 @@ The folders are named after what the data is for:
 | [text](#text) | Short texts for the string encoders (encoders.New with dictionary, split dictionary or n-grams). |
 | [loading](#loading) | Edge cases for the loaders: delimiters, ignored columns, missing values and sparse LIBSVM files. |
 | [benchmark](#benchmark) | Larger files for performance measurements. |
-| [auto](#auto) | Raw records for auto.Fit and gopher-learn auto: each data set is won by a different model or hides dates, prices, levels, tags or lists of numbers in text. Load them with model.LoadRecords. |
+| [auto](#auto) | Raw records for auto.Fit and gopher-learn auto: each data set is won by a different model, hides dates, prices, levels, tags or lists of numbers in text, needs folds in time order or has a rare class. Load them with model.LoadRecords. |
 | [cluster](#cluster) | Unsupervised clustering: the cluster column is the ground truth for evaluating a clustering, not a training target. |
 | [pca](#pca) | Dimensionality reduction: the features come from three latent factors. Fit PCA and check how many components explain the variance. |
 | [anomaly](#anomaly) | Rare events (about 2 % positives): accuracy is misleading, use precision, recall or AUC. |
@@ -354,7 +354,7 @@ Columns: `x1`, `x2`, `x3`, `x4`, `x5`, `x6`, `x7`, `x8`, `x9`, `x10`, `x11`, `x1
 
 ## auto
 
-Raw records for auto.Fit and gopher-learn auto: each data set is won by a different model or hides dates, prices, levels, tags or lists of numbers in text. Load them with model.LoadRecords.
+Raw records for auto.Fit and gopher-learn auto: each data set is won by a different model, hides dates, prices, levels, tags or lists of numbers in text, needs folds in time order or has a rare class. Load them with model.LoadRecords.
 
 | File | Task | Rows | Kind |
 | --- | --- | --- | --- |
@@ -363,6 +363,8 @@ Raw records for auto.Fit and gopher-learn auto: each data set is won by a differ
 | [auto/reviews.csv](auto/reviews.csv) | classification | 5000 | benchmark |
 | [auto/orders.csv](auto/orders.csv) | classification | 5000 | benchmark |
 | [auto/tickets.csv](auto/tickets.csv) | classification | 5000 | benchmark |
+| [auto/demand.csv](auto/demand.csv) | regression | 1460 | benchmark |
+| [auto/payments.csv](auto/payments.csv) | classification | 20000 | benchmark |
 
 ### auto/linear.csv
 
@@ -393,6 +395,18 @@ Columns: `order`, `nr`, `shop`, `ordered`, `packing`, `price`, `discount`, `expr
 Support tickets with levels, tags and an embedding in text: priority (low to critical), customer size (S to XL), experience (beginner to expert), a tier in an order only the caller knows (bronze, silver, gold; pass it as Config.Levels), tags (billing; login; …) and 8 numbers in brackets (sometimes NA). The status (escalated, resolved) follows a score of priority, tier, tags, experience and the embedding.
 
 Columns: `priority`, `size`, `experience`, `tier`, `tags`, `embedding`, `status`. Target: `status`. Columns hold text.
+
+### auto/demand.csv
+
+Daily sales of a shop over four years: date, price, promotion (yes/no), outdoor temperature and the units sold. The units follow a level that wanders and grows, a weekly pattern, the promotion, the price and the temperature. auto.Fit puts the days in time order by the date; with random folds (-time -) the models learn from the future and report a far lower error than they have on later days.
+
+Columns: `date`, `price`, `promo`, `temperature`, `units`. Target: `units`. Columns hold text.
+
+### auto/payments.csv
+
+Card payments with about 3 % fraud: amount, hour, card country, new device (yes/no), attempts and account age in days. Fraud is drawn at random from a risk that grows with the amount, at night, on new devices and accounts, after several attempts and in two countries. auto.Fit scores balanced accuracy, tries every model with balanced class weights and calibrates the scores; -threshold chooses the trade-off between false alarms and missed fraud.
+
+Columns: `amount`, `hour`, `country`, `new_device`, `attempts`, `account_days`, `label`. Target: `label`. Columns hold text.
 
 ## cluster
 
