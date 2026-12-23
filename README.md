@@ -20,8 +20,8 @@ The [synthetic](synthetic) folder holds generated data sets with a known structu
 | Folder | Use it for | Data sets |
 | --- | --- | --- |
 | [classification](synthetic/classification) | Batch classification with `engine` | blobs, imbalanced, spirals, high-dim, predictive maintenance, activity recognition, Wi-Fi localization |
-| [regression](synthetic/regression) | Batch regression with `engine` | Friedman #1, unscaled features, run-to-failure, air quality calibration, smart meter |
-| [online](synthetic/online) | Streams for `online`, read in order | abrupt, gradual, recurring and incremental drift, room occupancy, sensor health, aging air quality sensor |
+| [regression](synthetic/regression) | Batch regression with `engine` | Friedman #1, unscaled features, uneven noise (for prediction intervals), run-to-failure, air quality calibration, smart meter |
+| [online](synthetic/online) | Streams for `online`, read in order | abrupt, gradual, recurring and incremental drift, a pump stream with anomalies and drift, room occupancy, sensor health, aging air quality sensor |
 | [service](synthetic/service) | Event logs for the `service` package: delayed, wrong and corrupt feedback, corrections, drift | offer acceptance, delivery times |
 | [text](synthetic/text) | String `encoders` | German intent phrases |
 | [loading](synthetic/loading) | Loader edge cases | semicolon CSV, missing values, sparse LIBSVM |

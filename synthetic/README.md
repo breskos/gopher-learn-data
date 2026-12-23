@@ -110,6 +110,7 @@ Batch regression with targets in [0, 1]: train with engine.New, standardize the 
 | --- | --- | --- | --- |
 | [regression/friedman1.csv](regression/friedman1.csv) | regression | 20000 | benchmark |
 | [regression/unscaled.csv](regression/unscaled.csv) | regression | 20000 | benchmark |
+| [regression/uneven-noise.csv](regression/uneven-noise.csv) | regression | 10000 | benchmark |
 | [regression/run-to-failure.csv](regression/run-to-failure.csv) | regression | 20000 | sensor |
 | [regression/air-quality-calibration.csv](regression/air-quality-calibration.csv) | regression | 8760 | sensor |
 | [regression/smart-meter.csv](regression/smart-meter.csv) | regression | 17520 | sensor |
@@ -137,6 +138,12 @@ Columns: `x1`, `x2`, `x3`, `x4`, `x5`, `x6`, `x7`, `x8`, `x9`, `x10`, `y`. Targe
 Regression with features on very different scales: tiny ~ N(0, 0.001), unit ~ U(0, 1), medium ~ N(50, 10), large ~ U(0, 1000), wide ~ N(0, 100) and skewed = exp(N(0, 1)). The target is a sigmoid of a weighted sum of the standardized features plus one interaction, with small noise. Training without feature scaling performs clearly worse.
 
 Columns: `tiny`, `unit`, `medium`, `large`, `wide`, `skewed`, `y`. Target: `y`.
+
+### regression/uneven-noise.csv
+
+Regression for prediction intervals: y = 3 sin(x1) + x1 + 0.5 x2 + noise, with x1 uniform in [0, 3], x2 and x3 standard normal and x3 irrelevant. The noise is normal with a standard deviation of 0.1 + 0.5 x1 (column noise_sd), so it grows sixteen-fold across the data: an 80 % interval must be narrow for small x1 and wide for large x1, and the share of targets inside it can be checked against the truth. The target is in raw units. Ignore noise_sd when training.
+
+Columns: `x1`, `x2`, `x3`, `noise_sd`, `y`. Target: `y`. Ignore: `noise_sd`.
 
 ### regression/run-to-failure.csv
 
@@ -172,6 +179,7 @@ Streams for online learning: read the rows in order and feed them to online.Onli
 | [online/gradual-drift.csv](online/gradual-drift.csv) | classification | 100000 | benchmark |
 | [online/recurring-concepts.csv](online/recurring-concepts.csv) | classification | 100000 | benchmark |
 | [online/incremental-drift.csv](online/incremental-drift.csv) | regression | 50000 | benchmark |
+| [online/anomaly-stream.csv](online/anomaly-stream.csv) | classification | 40000 | sensor |
 | [online/room-occupancy.csv](online/room-occupancy.csv) | classification | 16128 | sensor |
 | [online/sensor-health.csv](online/sensor-health.csv) | classification | 60000 | sensor |
 | [online/air-quality-aging.csv](online/air-quality-aging.csv) | regression | 17520 | sensor |
@@ -220,6 +228,12 @@ Columns: `t`, `x1`, `x2`, `x3`, `x4`, `concept`, `label`. Target: `label`. Ignor
 Regression with a target that changes slowly over the whole stream: y = sigmoid(w(t) · x) with x1–x5 uniform in [-1, 1] and weights that move linearly from w = (2, -1, 1, 0, 0) to w = (-1, 1, 0, 2, -2). A model trained only on the beginning gets steadily worse; an online learner has to keep up. Small noise is added. Ignore t.
 
 Columns: `t`, `x1`, `x2`, `x3`, `x4`, `x5`, `y`. Target: `y`. Ignore: `t`. Read in order.
+
+### online/anomaly-stream.csv
+
+Readings of a pump for an anomaly detector such as anomaly.Detector, read in order: temperature, pressure, vibration, current, speed and flow follow two operating modes (low and high load) and move together. 1 % of the rows are anomalies, marked 1 in anomaly: half of them a reading far from both modes, half a normal reading with one sensor off by five standard deviations. From the middle of the stream (concept 2) the pump runs hotter and slower, every sensor moves by about three standard deviations, and readings of the old normal become anomalies. Ignore t, concept and anomaly when learning; use anomaly to measure the AUC before and after the drift.
+
+Columns: `t`, `temperature`, `pressure`, `vibration`, `current`, `speed`, `flow`, `concept`, `anomaly`. Target: `anomaly`. Ignore: `t`, `concept`. Read in order.
 
 ### online/room-occupancy.csv
 
